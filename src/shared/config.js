@@ -2,9 +2,16 @@ const API = typeof browser !== "undefined" ? browser : chrome;
 
 export const DEFAULT_CFG = {
   ip: "127.0.0.1",
-  port: 5000,
+  port: 8188,
   enabled: true,
-  allowedOrigins: ["http://localhost:3000", "https://domain.com"],
+  allowedOrigins: [
+    "http://localhost:3000",
+    "http://localhost:5173",
+    "http://127.0.0.1:3000",
+    "http://127.0.0.1:5173",
+    "https://langd.studio",
+    "https://www.langd.studio"
+  ],
   historyLimit: 500,
 };
 

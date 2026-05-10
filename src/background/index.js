@@ -90,15 +90,63 @@ API.runtime.onMessage.addListener((message, sender, sendResponse) => {
       const body = opts.body;
       const url = `http://${cfg.ip}:${cfg.port}${path.startsWith("/") ? path : "/" + path}`;
       const start = Date.now();
+
+      let fetchBody = undefined;
+      if (body !== undefined && body !== null) {
+        if (opts.isBase64Body) {
+          const binaryStr = atob(body);
+          const bytes = new Uint8Array(binaryStr.length);
+          for (let i = 0; i < binaryStr.length; i++) {
+            bytes[i] = binaryStr.charCodeAt(i);
+          }
+          fetchBody = bytes.buffer;
+        } else if (typeof body === "string") {
+          fetchBody = body;
+        } else {
+          fetchBody = JSON.stringify(body);
+        }
+      }
+
       try {
+        const fetchHeaders = new Headers(headers);
+        if (fetchBody instanceof ArrayBuffer && !fetchHeaders.has("Content-Type")) {
+          fetchHeaders.set("Content-Type", "application/octet-stream");
+        }
+
         const resp = await fetch(url, {
           method,
-          headers,
-          body: body ? (typeof body === "string" ? body : JSON.stringify(body)) : undefined,
+          headers: fetchHeaders,
+          body: fetchBody,
         });
-        const text = await resp.text();
+
+        const respContentType = resp.headers.get("content-type") || "";
+        const isBinary = /^(image|audio|video)\//.test(respContentType) ||
+                         respContentType.includes("octet-stream") ||
+                         respContentType.includes("zip");
+
+        let respBody;
+        if (isBinary) {
+          const arrayBuffer = await resp.arrayBuffer();
+          const uint8 = new Uint8Array(arrayBuffer);
+          let binaryStr = "";
+          for (let i = 0; i < uint8.length; i++) {
+            binaryStr += String.fromCharCode(uint8[i]);
+          }
+          respBody = btoa(binaryStr);
+        } else {
+          respBody = await resp.text();
+        }
+
         pushHistory({ ts: Date.now(), origin, url, method, status: resp.status, ok: resp.ok, ms: Date.now() - start }, cfg.historyLimit);
-        sendResponse({ ok: resp.ok, status: resp.status, body: text, headers: {}, ms: Date.now() - start });
+
+        sendResponse({
+          ok: resp.ok,
+          status: resp.status,
+          body: respBody,
+          headers: { "content-type": respContentType },
+          isBinary,
+          ms: Date.now() - start
+        });
       } catch (err) {
         pushHistory({ ts: Date.now(), origin, url, method, status: 0, ok: false, error: String(err), ms: Date.now() - start }, cfg.historyLimit);
         notifyFailure("本地服务请求失败", `${method} ${url}\n${String(err)}`);
