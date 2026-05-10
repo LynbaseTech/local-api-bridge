@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Local API Bridge",
-  "description": "Allow your web app to call local services via an extension bridge (127.0.0.1 / 0.0.0.0 / custom IP + port)",
-  "version": "0.0.1",
+  "description": "Allow your web app to call local services via an extension bridge (127.0.0.1 / 0.0.0.0 / custom IP + port), now with WebSocket and Keep-Alive support",
+  "version": "0.1.0",
   "default_locale": "zh_CN",
   "icons": {
     "16": "icons/icon16.png",
@@ -18,14 +18,15 @@
     "https://*/*"
   ],
   "background": {
-    "service_worker": "background.js"
+    "service_worker": "src/background/index.js",
+    "type": "module"
   },
   "options_ui": {
-    "page": "options.html",
+    "page": "src/options/options.html",
     "open_in_tab": true
   },
   "action": {
-    "default_popup": "popup.html",
+    "default_popup": "src/popup/popup.html",
     "default_title": "Local API Bridge"
   },
   "content_scripts": [
@@ -35,7 +36,13 @@
         "http://127.0.0.1:3000/*",
         "https://domain.com/*"
       ],
-      "js": ["content_script.js"]
+      "js": ["src/content/index.js"]
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["src/inject/api.js"],
+      "matches": ["<all_urls>"]
     }
   ]
 }

@@ -1,3 +1,5 @@
+import { MSG_TYPES } from "../shared/message-types.js";
+
 const API =
   typeof browser !== "undefined"
     ? browser
@@ -9,7 +11,7 @@ async function getStatus() {
   if (!API?.runtime?.sendMessage)
     return { enabled: false, ip: "-", port: "-", ping: { ok: false } };
   return new Promise((res) =>
-    API.runtime.sendMessage({ type: "GET_STATUS" }, (r) => res(r))
+    API.runtime.sendMessage({ type: MSG_TYPES.GET_STATUS }, (r) => res(r))
   );
 }
 
@@ -17,7 +19,7 @@ async function toggleEnabled(nextEnabled) {
   if (!API?.runtime?.sendMessage) return { ok: false };
   return new Promise((res) =>
     API.runtime.sendMessage(
-      { type: "TOGGLE_ENABLED", enabled: nextEnabled },
+      { type: MSG_TYPES.TOGGLE_ENABLED, enabled: nextEnabled },
       (r) => res(r)
     )
   );
@@ -26,7 +28,7 @@ async function toggleEnabled(nextEnabled) {
 async function pingService() {
   if (!API?.runtime?.sendMessage) return { ok: false };
   return new Promise((res) =>
-    API.runtime.sendMessage({ type: "PING_SERVICE" }, (r) => res(r))
+    API.runtime.sendMessage({ type: MSG_TYPES.PING_SERVICE }, (r) => res(r))
   );
 }
 
@@ -74,7 +76,7 @@ document.addEventListener("DOMContentLoaded", () => {
       API.runtime.openOptionsPage();
     } catch (e) {
       // 退化处理：直接打开 options.html
-      window.open("options.html", "_blank");
+      window.open(API.runtime.getURL("src/options/options.html"), "_blank");
     }
   });
 });

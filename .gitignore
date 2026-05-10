@@ -1,0 +1,18 @@
+# Editor and IDE
+.vscode/
+.idea/
+.DS_Store
+*.swp
+*.swo
+
+# Build outputs and packed extensions
+dist/
+build/
+*.zip
+*.crx
+*.pem
+
+# Dependencies (if added later)
+node_modules/
+package-lock.json
+yarn.lock
