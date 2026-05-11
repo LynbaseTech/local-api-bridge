@@ -2,6 +2,7 @@ const API = typeof browser !== "undefined" ? browser : chrome;
 
 const MSG_TYPES = {
   BRIDGE_FETCH: "BRIDGE_FETCH",
+  BRIDGE_FETCH_RESPONSE: "BRIDGE_FETCH_RESPONSE",
   WS_CONNECT: "WS_CONNECT",
   WS_DISCONNECT: "WS_DISCONNECT",
   WS_MESSAGE: "WS_MESSAGE",
@@ -23,7 +24,23 @@ function connectToBackground() {
   port = API.runtime.connect({ name: "ws-bridge" });
   
   port.onMessage.addListener((msg) => {
-    if (msg.type === "PONG") return; // Ignore pong
+    if (msg.type === "PONG") return;
+    if (msg.type === MSG_TYPES.BRIDGE_FETCH_RESPONSE) {
+      window.postMessage({
+        __FROM_EXTENSION__: "LOCAL_BRIDGE",
+        requestId: msg.requestId,
+        response: {
+          ok: msg.ok,
+          status: msg.status,
+          body: msg.body,
+          headers: msg.headers || {},
+          isBinary: msg.isBinary,
+          error: msg.error,
+          ms: msg.ms
+        },
+      }, "*");
+      return;
+    }
     for (const fn of listeners) {
       fn(msg);
     }
@@ -72,13 +89,9 @@ function setupPageBridge() {
     if (!payload) return;
 
     if (payload.type === MSG_TYPES.BRIDGE_FETCH) {
-      API.runtime.sendMessage(payload, (res) => {
-        window.postMessage({
-          __FROM_EXTENSION__: "LOCAL_BRIDGE",
-          requestId: ev.data.requestId,
-          response: res,
-        }, "*");
-      });
+      if (port) {
+        port.postMessage({ ...payload, requestId: ev.data.requestId });
+      }
     } else {
       sendMessageToBackground(payload);
     }

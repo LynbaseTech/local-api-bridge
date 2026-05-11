@@ -181,7 +181,17 @@ API.runtime.onMessage.addListener((message, sender, sendResponse) => {
           respBody = await resp.text();
         }
 
-        pushHistory({ ts: Date.now(), origin, url, method, status: resp.status, ok: resp.ok, ms: Date.now() - start }, cfg.historyLimit);
+        pushHistory({ 
+          ts: Date.now(), 
+          origin, 
+          url, 
+          method, 
+          status: resp.status, 
+          ok: resp.ok, 
+          ms: Date.now() - start,
+          bridgeRole: message.bridgeRole,
+          bridgeTaskName: message.bridgeTaskName
+        }, cfg.historyLimit);
 
         sendResponse({
           ok: resp.ok,
@@ -192,7 +202,18 @@ API.runtime.onMessage.addListener((message, sender, sendResponse) => {
           ms: Date.now() - start
         });
       } catch (err) {
-        pushHistory({ ts: Date.now(), origin, url, method, status: 0, ok: false, error: String(err), ms: Date.now() - start }, cfg.historyLimit);
+        pushHistory({ 
+          ts: Date.now(), 
+          origin, 
+          url, 
+          method, 
+          status: 0, 
+          ok: false, 
+          error: String(err), 
+          ms: Date.now() - start,
+          bridgeRole: message.bridgeRole,
+          bridgeTaskName: message.bridgeTaskName
+        }, cfg.historyLimit);
         notifyFailure("本地服务请求失败", `${method} ${url}\n${String(err)}`);
         sendResponse({ ok: false, error: String(err), ms: Date.now() - start });
       }
