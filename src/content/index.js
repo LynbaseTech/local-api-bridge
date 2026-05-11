@@ -13,6 +13,7 @@ const MSG_TYPES = {
 
 let port = null;
 let pingInterval = null;
+let wasConnected = false; // 标记是否曾经成功连接过
 const listeners = new Set();
 
 function addMessageListener(fn) {
@@ -20,25 +21,35 @@ function addMessageListener(fn) {
 }
 
 function connectToBackground() {
-  if (port) return;
-  port = API.runtime.connect({ name: "ws-bridge" });
-  
+  if (port) return true;
+  try {
+    port = API.runtime.connect({ name: "ws-bridge" });
+  } catch (e) {
+    port = null;
+    // SW 尚未就绪，静默重试
+    setTimeout(connectToBackground, 1000);
+    return false;
+  }
+
   port.onMessage.addListener((msg) => {
     if (msg.type === "PONG") return;
     if (msg.type === MSG_TYPES.BRIDGE_FETCH_RESPONSE) {
-      window.postMessage({
-        __FROM_EXTENSION__: "LOCAL_BRIDGE",
-        requestId: msg.requestId,
-        response: {
-          ok: msg.ok,
-          status: msg.status,
-          body: msg.body,
-          headers: msg.headers || {},
-          isBinary: msg.isBinary,
-          error: msg.error,
-          ms: msg.ms
+      window.postMessage(
+        {
+          __FROM_EXTENSION__: "LOCAL_BRIDGE",
+          requestId: msg.requestId,
+          response: {
+            ok: msg.ok,
+            status: msg.status,
+            body: msg.body,
+            headers: msg.headers || {},
+            isBinary: msg.isBinary,
+            error: msg.error,
+            ms: msg.ms,
+          },
         },
-      }, "*");
+        "*",
+      );
       return;
     }
     for (const fn of listeners) {
@@ -47,22 +58,29 @@ function connectToBackground() {
   });
 
   port.onDisconnect.addListener(() => {
-    console.warn("Local API Bridge: Disconnected from background, reconnecting...");
+    const wasPrevConnected = wasConnected;
     port = null;
     clearInterval(pingInterval);
-    // Notify page that connections are dropped
-    for (const fn of listeners) {
-      fn({ type: "WS_DISCONNECT_ALL" });
+    if (wasPrevConnected) {
+      console.warn(
+        "Local API Bridge: Disconnected from background, reconnecting...",
+      );
+      for (const fn of listeners) {
+        fn({ type: "WS_DISCONNECT_ALL" });
+      }
     }
+    wasConnected = false;
     setTimeout(connectToBackground, 1000);
   });
 
-  // Keep-alive heartbeat
+  wasConnected = true;
+
   pingInterval = setInterval(() => {
     if (port) {
       port.postMessage({ type: "PING" });
     }
-  }, 20000); // 20s
+  }, 20000);
+  return true;
 }
 
 function sendMessageToBackground(msg) {
@@ -71,24 +89,29 @@ function sendMessageToBackground(msg) {
 }
 
 function setupPageBridge() {
-  connectToBackground();
+  // 延迟连接：只在页面首次发消息时 connect，避免空转报错
 
   // Extension -> Page
   addMessageListener((msg) => {
-    window.postMessage({
-      __FROM_EXTENSION__: "LOCAL_BRIDGE",
-      payload: msg
-    }, "*");
+    window.postMessage(
+      {
+        __FROM_EXTENSION__: "LOCAL_BRIDGE",
+        payload: msg,
+      },
+      "*",
+    );
   });
 
   // Page -> Extension
   window.addEventListener("message", (ev) => {
     if (!ev.data || ev.data.__FROM_PAGE__ !== "LOCAL_BRIDGE") return;
-    
+
     const payload = ev.data.payload;
     if (!payload) return;
 
     if (payload.type === MSG_TYPES.BRIDGE_FETCH) {
+      // 延迟连接：页面首次发 BRIDGE_FETCH 时才 connect
+      if (!port) connectToBackground();
       if (port) {
         port.postMessage({ ...payload, requestId: ev.data.requestId });
       }
