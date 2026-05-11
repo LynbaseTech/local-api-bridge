@@ -89,7 +89,8 @@ function sendMessageToBackground(msg) {
 }
 
 function setupPageBridge() {
-  // 延迟连接：只在页面首次发消息时 connect，避免空转报错
+  // 尝试连接 background（失败静默，SW 就绪后自动成功）
+  connectToBackground();
 
   // Extension -> Page
   addMessageListener((msg) => {
@@ -110,7 +111,6 @@ function setupPageBridge() {
     if (!payload) return;
 
     if (payload.type === MSG_TYPES.BRIDGE_FETCH) {
-      // 延迟连接：页面首次发 BRIDGE_FETCH 时才 connect
       if (!port) connectToBackground();
       if (port) {
         port.postMessage({ ...payload, requestId: ev.data.requestId });
