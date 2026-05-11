@@ -29,6 +29,48 @@ function originFromSender(sender) {
   }
 }
 
+async function refreshContentScripts() {
+  await ensureConfigLoaded();
+  const cfg = getConfig();
+  const scriptId = "bridge-content-script";
+
+  try {
+    const existing = await API.scripting.getRegisteredContentScripts();
+    if (existing.some(s => s.id === scriptId)) {
+      await API.scripting.unregisterContentScripts({ ids: [scriptId] });
+    }
+  } catch (e) {
+    console.warn("Failed to unregister scripts:", e);
+  }
+
+  if (!cfg.enabled || !cfg.allowedOrigins || cfg.allowedOrigins.length === 0) {
+    return;
+  }
+
+  const matches = cfg.allowedOrigins.map((origin) => {
+    try {
+      const u = new URL(origin);
+      return `${u.protocol}//${u.host}/*`;
+    } catch (e) {
+      return origin.includes("*") ? origin : `${origin}/*`;
+    }
+  });
+
+  try {
+    await API.scripting.registerContentScripts([
+      {
+        id: scriptId,
+        matches: matches,
+        js: ["src/content/index.js"],
+        runAt: "document_start",
+      },
+    ]);
+    console.log("Registered dynamic content scripts for:", matches);
+  } catch (err) {
+    console.error("Content script registration failed:", err);
+  }
+}
+
 API.runtime.onMessage.addListener((message, sender, sendResponse) => {
   (async () => {
     await ensureConfigLoaded();
@@ -41,6 +83,7 @@ API.runtime.onMessage.addListener((message, sender, sendResponse) => {
     }
     if (type === MSG_TYPES.SET_CFG) {
       const newCfg = await saveConfig(message.cfg || {});
+      await refreshContentScripts();
       sendResponse({ ok: true, cfg: newCfg });
       return;
     }
@@ -61,6 +104,7 @@ API.runtime.onMessage.addListener((message, sender, sendResponse) => {
     }
     if (type === MSG_TYPES.TOGGLE_ENABLED) {
       const newCfg = await saveConfig({ enabled: !!message.enabled });
+      await refreshContentScripts();
       sendResponse({ ok: true, enabled: newCfg.enabled });
       return;
     }
@@ -164,5 +208,6 @@ API.runtime.onMessage.addListener((message, sender, sendResponse) => {
 (async () => {
   await ensureConfigLoaded();
   await loadHistory();
+  await refreshContentScripts();
   setupConnections();
 })();

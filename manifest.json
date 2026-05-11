@@ -31,16 +31,7 @@
     "default_popup": "src/popup/popup.html",
     "default_title": "Local API Bridge"
   },
-  "content_scripts": [
-    {
-      "matches": [
-        "http://localhost:3000/*",
-        "http://127.0.0.1:3000/*",
-        "https://domain.com/*"
-      ],
-      "js": ["src/content/index.js"]
-    }
-  ],
+
   "web_accessible_resources": [
     {
       "resources": ["src/inject/api.js"],

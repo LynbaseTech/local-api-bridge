@@ -5,12 +5,9 @@ export const DEFAULT_CFG = {
   port: 8188,
   enabled: true,
   allowedOrigins: [
-    "http://localhost:3000",
-    "http://localhost:5173",
+    "https://domain.com",
     "http://127.0.0.1:3000",
-    "http://127.0.0.1:5173",
-    "https://langd.studio",
-    "https://www.langd.studio"
+    "http://localhost:3000"
   ],
   historyLimit: 500,
 };
