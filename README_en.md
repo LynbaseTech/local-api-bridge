@@ -17,12 +17,14 @@ Whether you need to bypass browser CORS restrictions, solve Mixed Content issues
   - **Fetch API**: Seamlessly proxies and forwards standard HTTP requests.
   - **WebSocket API**: Native encapsulation and support for bidirectional WebSocket long connections. Ideal for streaming output from local AI models or real-time state synchronization.
 - **🛡️ Robust Keep-Alive System**: Built entirely on Manifest V3 standards, it includes an automated Ping-Pong heartbeat and graceful auto-reconnect mechanism. This completely prevents the background Service Worker from being suspended by the browser, keeping your long-lived connections rock solid.
-- **🔒 Secure Origin Whitelisting**: To prevent malicious web pages from scanning or abusing your local APIs, the extension enforces a strict Origin Whitelist. Only web pages explicitly added to the `allowedOrigins` configuration are granted permission to communicate with your localhost.
+- **🔒 Secure Whitelisting & Privacy**:
+  - **Dynamic Injection**: Scripts are injected only into the origins/paths explicitly listed in `allowedOrigins`. No unnecessary script execution on unrelated websites.
 - **📊 Comprehensive Monitoring & Debugging**:
   - Toggle the bridge on/off instantly via the extension popup.
   - Automatically pings the target local service to verify connectivity.
-  - Maintains a history of up to 500 requests, exportable to JSON/CSV for secondary analysis.
-  - Provides native browser notifications upon connection failures or critical errors.
+  - **Smart History Grouping**: Automatically collapses high-frequency repeated requests and uses HTTP semantics to group related requests (e.g., Task Submission -> Polling -> Result Fetching) into "Tasks" for a much cleaner debugging log.
+  - Maintains a history of up to 500 requests, exportable to JSON/CSV.
+  - Provides native browser notifications upon connection failures.
 - **🧩 Modern & Extensible Architecture**: Highly decoupled, modular codebase written in native ES Modules. Lightweight, free from heavy bundlers, and extremely easy to customize or extend for your own needs.
 
 ---
