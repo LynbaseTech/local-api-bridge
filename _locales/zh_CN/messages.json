@@ -1,0 +1,14 @@
+{
+  "extensionName": {
+    "message": "Local API Bridge",
+    "description": "扩展名称"
+  },
+  "extensionDescription": {
+    "message": "允许前端通过扩展桥接访问本地服务（自定义 IP/端口）",
+    "description": "扩展描述"
+  },
+  "actionTitle": {
+    "message": "Local API Bridge",
+    "description": "扩展操作标题"
+  }
+}
